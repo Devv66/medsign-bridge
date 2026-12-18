@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedSign Bridge — sign to your doctor, be understood</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>MedSign Bridge</h1>
+  <p class="tagline">Sign to your doctor or emergency responder. You confirm every translation before it is shown.</p>
+  <p id="mode-banner" class="banner" role="status">Checking connection...</p>
+</header>
+
+<main>
+  <section aria-labelledby="cards-heading">
+    <h2 id="cards-heading">1. Emergency cards — tap to show</h2>
+    <p>These work with no connection and no AI. Tap a card and show the screen.</p>
+    <div class="cards" id="cards"></div>
+    <div id="big-display" class="big-display" aria-live="polite" hidden>
+      <p id="big-text"></p>
+      <button type="button" id="big-close">Back</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="sign-heading">
+    <h2 id="sign-heading">2. Sign your message</h2>
+    <p>Record with the camera or upload a short clip of signing (landscape, waist up, normal speed). In mock mode, pick a sample scenario instead — mock results are labeled and are not a live translation.</p>
+    <div class="row">
+      <label>Sample scenario (mock mode)
+        <select id="scenario">
+          <option value="chest-pain">Chest pain</option>
+          <option value="fever">Fever</option>
+          <option value="injury">Knee injury</option>
+        </select>
+      </label>
+      <label>Or upload a signing clip
+        <input type="file" id="clip" accept="video/*">
+      </label>
+      <label>Or paste a public clip URL
+        <input type="url" id="clip-url" placeholder="https://example.com/clip.mp4">
+      </label>
+    </div>
+    <div class="row">
+      <button type="button" id="record">Start camera recording</button>
+      <button type="button" id="translate" class="primary">Translate my signing</button>
+    </div>
+    <video id="preview" playsinline muted hidden></video>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <div id="confirm-box" hidden>
+      <h3>Check this before the doctor sees it</h3>
+      <ul id="segments"></ul>
+      <p class="warn" id="low-conf-note" hidden>Some phrases were recognized with low confidence and are marked. Please check them carefully, or sign again.</p>
+      <div class="row">
+        <button type="button" id="confirm" class="primary">Yes, show this to the doctor</button>
+        <button type="button" id="retry">Sign again</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="doctor-heading">
+    <h2 id="doctor-heading">3. Doctor reply</h2>
+    <label>Doctor: type your reply here
+      <textarea id="doctor-input" rows="3" placeholder="Type in plain, short sentences."></textarea>
+    </label>
+    <div class="row">
+      <button type="button" id="doctor-show" class="primary">Show to patient</button>
+      <button type="button" id="doctor-speak">Speak aloud</button>
+    </div>
+    <div id="doctor-display" class="big-display" aria-live="polite" hidden>
+      <p id="doctor-text"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="summary-heading">
+    <h2 id="summary-heading">4. Visit summary</h2>
+    <p>Built only from translations you confirmed. Every item shows the signed sentence it came from. This is not a diagnosis.</p>
+    <div id="summary"><p>No confirmed translation yet.</p></div>
+    <div class="row">
+      <button type="button" id="copy-summary">Copy summary</button>
+      <button type="button" id="print-summary">Print</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>MedSign Bridge is a communication aid. It is not a medical device, makes no diagnosis, and does not replace a qualified sign language interpreter. Signed video is sent to the Sign-Speak API only to translate it; this app does not store your video.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
