@@ -63,6 +63,29 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class SafetyRuleTests(unittest.TestCase):
+    def test_negated_findings_stay_out_of_summary(self):
+        for text in ("I have no chest pain.",
+                     "I am not allergic to penicillin.",
+                     "No fever since yesterday.",
+                     "I do not take medicine for blood pressure."):
+            summary = server.build_summary([{"text": text, "confidence": 0.9}])
+            self.assertEqual(summary["symptoms"], [], text)
+            self.assertEqual(summary["allergies"], [], text)
+            self.assertEqual(summary["medication"], [], text)
+
+    def test_word_boundaries_do_not_double_count(self):
+        summary = server.build_summary(
+            [{"text": "My throat hurts.", "confidence": 0.9}])
+        self.assertEqual([i["value"] for i in summary["symptoms"]], ["hurts"])
+
+    def test_low_confidence_threshold(self):
+        segments = server.flag_segments(
+            [{"text": "x", "confidence": c} for c in (0.61, 0.75, 0.9)])
+        self.assertEqual([s["low_confidence"] for s in segments],
+                         [True, False, False])
+
+
 class RobustnessTests(unittest.TestCase):
     def test_summary_ignores_bad_segments(self):
         summary = server.build_summary([None, {}, {"text": 3}, {"text": "I have a fever."}])

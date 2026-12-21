@@ -107,20 +107,29 @@ def build_summary(segments):
         if not isinstance(text, str) or not text.strip():
             continue
         low = text.lower()
-        for word in SYMPTOMS:
-            if word in low:
-                add("symptoms", word, text)
-        for word in LOCATIONS:
-            if word in low:
-                add("locations", word, text)
-        for word in DURATIONS:
-            if word in low:
-                add("durations", word, text)
+
+        def negated(start):
+            # A denied finding must not enter the summary as reported:
+            # "no chest pain", "not allergic to penicillin". Only look at
+            # the few words right before the match, in the same clause.
+            before = low[:start].rsplit(".", 1)[-1].rsplit(",", 1)[-1]
+            words = before.split()[-4:]
+            return any(w in ("no", "not", "never", "without") for w in words)
+
+        for field, words in (("symptoms", SYMPTOMS), ("locations", LOCATIONS),
+                             ("durations", DURATIONS)):
+            for word in words:
+                # Word boundaries so "hurts" does not also count as "hurt"
+                # and "headache" does not also count as the location "head"
+                # unless the signer actually said the word.
+                match = re.search(r"\b" + re.escape(word) + r"\b", low)
+                if match and not (field == "symptoms" and negated(match.start())):
+                    add(field, word, text)
         match = ALLERGY_RE.search(text)
-        if match:
+        if match and not negated(match.start()):
             add("allergies", match.group(1).strip().rstrip("."), text)
         match = MEDICATION_RE.search(text)
-        if match:
+        if match and not negated(match.start()):
             value = match.group(1) or match.group(2)
             add("medication", value.strip().rstrip("."), text)
     return summary

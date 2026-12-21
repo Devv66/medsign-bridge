@@ -220,4 +220,17 @@ document.addEventListener("DOMContentLoaded", () => {
     try { await navigator.clipboard.writeText(text); } catch (err) { /* clipboard may be blocked */ }
   });
   $("print-summary").addEventListener("click", () => window.print());
+  $("clear-all").addEventListener("click", () => {
+    pendingSegments = [];
+    confirmedSegments = [];
+    recordedBlob = null;
+    $("clip").value = "";
+    $("clip-url").value = "";
+    $("doctor-input").value = "";
+    $("confirm-box").hidden = true;
+    $("big-display").hidden = true;
+    $("doctor-display").hidden = true;
+    $("summary").innerHTML = "<p>No confirmed translation yet.</p>";
+    $("status").textContent = "Cleared. Nothing from this visit is kept.";
+  });
 });
