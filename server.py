@@ -191,17 +191,10 @@ def normalize_segments(raw):
 
 
 def live_translate_v1(video_url):
-    """UNVERIFIED until a real key runs the docs Quickstart.
-
-    Follows the homepage example (model/input/sign_language/language) and
-    the docs note that translation is a background job returning 202.
-    Poll path and result field names must be confirmed with the key.
-    """
+    """Docs Quickstart flow: POST returns 202 queued, poll GET until
+    status is completed/failed/canceled. Result has text and segments."""
     if not video_url:
-        raise ValueError(
-            "v1 flow needs a public video URL in this skeleton; "
-            "confirm upload options in the docs Quickstart once a key exists"
-        )
+        raise ValueError("v1 flow needs a public video URL")
     headers = {"Authorization": "Bearer " + API_KEY}
     status, body = http_json(
         "https://api.sign-speak.com/v1/sign/translations",
@@ -216,17 +209,18 @@ def live_translate_v1(video_url):
     job_url = body.get("url") or (
         "https://api.sign-speak.com/v1/sign/translations/" + str(body.get("id", ""))
     )
-    for _ in range(60):
-        if status != 202:
-            break
-        time.sleep(2)
-        status, body = http_get_json(job_url, headers)
+    for _ in range(90):
         if body.get("status") in ("completed", "succeeded", "done"):
             break
-        if body.get("status") in ("failed", "error"):
+        if body.get("status") in ("failed", "error", "canceled"):
             raise RuntimeError("Sign-Speak job failed: " + json.dumps(body)[:300])
+        time.sleep(2)
+        status, body = http_get_json(job_url, headers)
     result = body.get("result") or body
-    return normalize_segments(result.get("segments") or result.get("prediction"))
+    segments = normalize_segments(result.get("segments") or result.get("prediction"))
+    if not segments and result.get("text"):
+        segments = normalize_segments([{"text": result["text"]}])
+    return segments
 
 
 def live_translate_legacy(video_base64):
