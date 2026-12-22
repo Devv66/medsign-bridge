@@ -43,3 +43,20 @@ penicillin", plus non-medical lines that must produce nothing):
 - Nothing reaches the doctor's screen until the patient confirms the
   translation; low-confidence phrases are marked for re-checking.
 - "Clear everything" wipes the visit from the page immediately.
+
+## Live clip test (22 Dec 2026)
+
+One licensed ASL clip through the live app (mode live, iris.5.glance):
+FLEURS-ASL (Google, CC BY-SA 4.0), 9.8 seconds.
+
+- Reference: "MS is a disease that affects the central nervous system,
+  which is made up of the brain, the spinal cord and the optic nerve."
+- Live output, 1 segment (0.375s-4.171s): "The MS is affecting the
+  surface of the CNS."
+- Honest read: the core meaning survived (MS affecting the CNS) but
+  the second half (brain, spinal cord, optic nerve) was dropped and
+  "surface" is wrong. Word overlap with the reference is 4 of 24
+  reference words. One clip is not an accuracy measure; it shows why
+  the patient confirm step exists before anything reaches the doctor.
+- The API returned no per-segment confidence for this job, so the
+  low-confidence flag had nothing to judge. Reported as-is.
