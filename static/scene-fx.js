@@ -370,7 +370,7 @@
     function gauss(d, sigma) { return Math.exp(-(d * d) / (2 * sigma * sigma)); }
 
     function draw(now) {
-      var t = (now - t0) / 1000;
+      var t = Math.max(0, (now - t0) / 1000);
       var scene = parseInt(body.dataset.fxScene || "0", 10);
       var hueShift = scene * 14;
       ctx.clearRect(0, 0, W, H);
@@ -461,7 +461,7 @@
       ctx.beginPath();
       ctx.strokeStyle = "rgba(18,160,141," + ((1 - breath) * 0.4).toFixed(3) + ")";
       ctx.lineWidth = 1.6;
-      ctx.arc(x0, yb, 14 + breath * 92, 0, 6.283); ctx.stroke();
+      ctx.arc(x0, yb, Math.max(1, 14 + breath * 92), 0, 6.283); ctx.stroke();
       bursts = bursts.filter(function (b) { return now - b.born < 900; });
       bursts.forEach(function (b) {
         var age = (now - b.born) / 900;
@@ -506,7 +506,7 @@
         }
       }
       if (bars.length && heroVisible) {
-        var t = (now - t0) / 1000;
+        var t = Math.max(0, (now - t0) / 1000);
         var rect = sceneCard.getBoundingClientRect();
         bars.forEach(function (bar, i) {
           var cx = rect.left + rect.width * (0.24 + (i / (bars.length - 1)) * 0.52);

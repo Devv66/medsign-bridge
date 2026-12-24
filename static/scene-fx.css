@@ -61,7 +61,8 @@ body[data-fx-scene="3"]{--fx-scene-a:rgba(226,241,236,.7);--fx-scene-b:rgba(253,
 
 /* ---------- hero: kinetic type + parallax layers ---------- */
 .hero{position:relative;isolation:isolate}
-.hero h1{max-width:720px}
+.hero h1{max-width:600px}
+@media (min-width:901px){.hero .tagline{max-width:545px}.hero .trust-row{max-width:640px}}
 .fx-word{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em;margin-bottom:-.08em}
 .fx-word>span{display:inline-block;transform:translateY(112%) rotate(2.5deg);opacity:0;
   transition:transform .95s cubic-bezier(.16,1,.3,1),opacity .6s ease;transition-delay:var(--fx-d,0ms)}
@@ -81,7 +82,7 @@ body.fx-ready .hero-accent::after{right:0}
 .fx-par{will-change:transform}
 
 /* hero scene card: bridge arc + sound bars + gesture rings (decorative) */
-.fx-hero-scene{position:absolute;top:6px;right:0;width:min(360px,36vw);aspect-ratio:4/3.1;
+.fx-hero-scene{position:absolute;top:6px;right:0;width:min(330px,34vw);aspect-ratio:4/3.1;
   border-radius:26px;border:1.5px solid rgba(11,110,99,.22);
   background:linear-gradient(155deg,rgba(255,255,255,.82),rgba(226,241,236,.55));
   box-shadow:0 24px 48px -22px rgba(20,46,43,.35),inset 0 1px 0 rgba(255,255,255,.9);
