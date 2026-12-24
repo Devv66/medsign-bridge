@@ -64,6 +64,29 @@ MOCK_SCENARIOS = {
 
 LOW_CONFIDENCE = 0.75
 
+# Security headers sent on every response, static and API alike.
+# The page loads no external assets, fonts, or trackers, so the CSP can
+# stay locked to same-origin; blob: media covers the camera preview.
+# Camera is allowed for this origin only; everything else sensitive is off.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self'; "
+        "img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; "
+        "frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": (
+        "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+    ),
+}
+# API responses can carry patient text, so they are never cached anywhere.
+API_CACHE_CONTROL = "no-store"
+# Static files revalidate so a redesign is never masked by a stale copy.
+STATIC_CACHE_CONTROL = "no-cache"
+
 # Deterministic keyword rules for the visit summary. This is structuring,
 # not diagnosis: every field keeps the transcript line it came from so a
 # human can check it.
@@ -267,11 +290,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print("%s %s" % (self.command, self.path))
 
+    def send_security_headers(self, cache_control):
+        for name, value in SECURITY_HEADERS.items():
+            self.send_header(name, value)
+        self.send_header("Cache-Control", cache_control)
+
     def send_json(self, status, obj):
         data = json.dumps(obj).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
-        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_security_headers(API_CACHE_CONTROL)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -295,6 +323,7 @@ class Handler(BaseHTTPRequestHandler):
         data = target.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", types.get(target.suffix, "text/plain"))
+        self.send_security_headers(STATIC_CACHE_CONTROL)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

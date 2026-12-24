@@ -16,12 +16,15 @@ import urllib.error
 from pathlib import Path
 
 from server import (
+    API_CACHE_CONTROL,
     FLAVOR,
     MAX_BODY_BYTES,
     MODE,
     MODEL,
     API_KEY,
+    SECURITY_HEADERS,
     STATIC,
+    STATIC_CACHE_CONTROL,
     build_summary,
     translate,
 )
@@ -42,21 +45,27 @@ CONTENT_TYPES = {
 }
 
 
-def _respond(start_response, status, body, content_type):
-    start_response(
-        STATUS_TEXT[status],
-        [
-            ("Content-Type", content_type),
-            ("Content-Length", str(len(body))),
-            ("X-Content-Type-Options", "nosniff"),
-        ],
-    )
+def _respond(start_response, status, body, content_type, cache_control):
+    # Same security header set as the standalone server (server.py), so the
+    # hosted deployment is never weaker than the local one.
+    headers = [
+        ("Content-Type", content_type),
+        ("Content-Length", str(len(body))),
+        ("Cache-Control", cache_control),
+    ]
+    headers.extend(SECURITY_HEADERS.items())
+    start_response(STATUS_TEXT[status], headers)
     return [body]
 
 
 def _json(start_response, status, data):
+    # API responses can carry patient text: never cached anywhere.
     return _respond(
-        start_response, status, json.dumps(data).encode(), "application/json"
+        start_response,
+        status,
+        json.dumps(data).encode(),
+        "application/json",
+        API_CACHE_CONTROL,
     )
 
 
@@ -70,6 +79,7 @@ def _static(start_response, path):
         200,
         target.read_bytes(),
         CONTENT_TYPES.get(target.suffix, "text/plain; charset=utf-8"),
+        STATIC_CACHE_CONTROL,
     )
 
 

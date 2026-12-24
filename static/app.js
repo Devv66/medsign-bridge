@@ -10,42 +10,97 @@ const EMERGENCY_CARDS = [
   "Where is the emergency room?",
   "I take medicine every day. I will show you the name.",
 ];
+// The first three cards are time-critical, so they carry the urgent tint.
+const URGENT_CARD_COUNT = 3;
 
 const $ = (id) => document.getElementById(id);
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
 let pendingSegments = [];
 let confirmedSegments = [];
 let recordedBlob = null;
 let recorder = null;
 let stream = null;
+let currentStep = 0;
+
+function scrollToEl(el) {
+  el.scrollIntoView({ behavior: prefersReducedMotion.matches ? "auto" : "smooth", block: "center" });
+}
+
+/* Step rail: Cards -> Sign -> Confirm -> Doctor -> Summary.
+   The rail only moves forward during a visit; Clear everything resets it. */
+function setStep(step) {
+  currentStep = Math.max(currentStep, step);
+  document.querySelectorAll(".rail-step").forEach((el) => {
+    const n = Number(el.dataset.step);
+    el.classList.toggle("is-done", n < currentStep);
+    el.classList.toggle("is-active", n === currentStep);
+    if (n === currentStep) {
+      el.setAttribute("aria-current", "step");
+    } else {
+      el.removeAttribute("aria-current");
+    }
+  });
+  $("rail-fill").style.width = (currentStep / 4) * 100 + "%";
+}
+
+function resetStep() {
+  currentStep = 0;
+  setStep(0);
+}
+
+function setStatus(text, kind) {
+  const el = $("status");
+  el.textContent = text;
+  el.classList.toggle("is-error", kind === "error");
+  el.classList.toggle("is-busy", kind === "busy");
+}
 
 function showBig(text) {
   $("big-text").textContent = text;
-  $("big-display").hidden = false;
-  $("big-display").scrollIntoView({ behavior: "smooth" });
+  const box = $("big-display");
+  box.hidden = false;
+  // Restart the pop animation even if the panel was already open.
+  box.style.animation = "none";
+  void box.offsetWidth;
+  box.style.animation = "";
+  scrollToEl(box);
 }
 
 function renderCards() {
   const wrap = $("cards");
-  EMERGENCY_CARDS.forEach((text) => {
+  EMERGENCY_CARDS.forEach((text, i) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "card";
+    btn.className = "card" + (i < URGENT_CARD_COUNT ? " card-urgent" : "");
     btn.textContent = text;
+    btn.setAttribute("aria-label", "Show on screen: " + text);
     btn.addEventListener("click", () => showBig(text));
     wrap.appendChild(btn);
   });
-  $("big-close").addEventListener("click", () => { $("big-display").hidden = true; });
+  $("big-close").addEventListener("click", () => {
+    $("big-display").hidden = true;
+    $("cards-heading").focus();
+  });
 }
 
 async function loadHealth() {
+  const pill = $("mode-banner");
   try {
     const res = await fetch("/api/health");
     const health = await res.json();
-    $("mode-banner").textContent = health.mode === "live"
-      ? "Live mode: signing is translated by the Sign-Speak API (" + health.model + ")."
-      : "Mock mode: translations are samples for trying the flow, not a live Sign-Speak translation. Emergency cards always work.";
+    if (health.mode === "live") {
+      pill.classList.add("is-live");
+      $("mode-text").textContent =
+        "Live mode: signing is translated by the Sign-Speak API (" + health.model + ").";
+    } else {
+      pill.classList.add("is-mock");
+      $("mode-text").textContent =
+        "Mock mode: translations are samples for trying the flow, not a live Sign-Speak translation. Emergency cards always work.";
+    }
   } catch (err) {
-    $("mode-banner").textContent = "Server not reachable. Emergency cards still work.";
+    pill.classList.add("is-offline");
+    $("mode-text").textContent = "Server not reachable. Emergency cards still work.";
   }
 }
 
@@ -58,6 +113,11 @@ function blobToBase64(blob) {
   });
 }
 
+function setRecordingUi(recording) {
+  $("record").classList.toggle("is-recording", recording);
+  $("record-label").textContent = recording ? "Stop recording" : "Start camera recording";
+}
+
 async function toggleRecording() {
   if (recorder && recorder.state === "recording") {
     recorder.stop();
@@ -66,12 +126,14 @@ async function toggleRecording() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
   } catch (err) {
-    $("status").textContent = "Camera not available. You can upload a clip instead.";
+    setStatus("Camera not available. You can upload a clip instead.", "error");
     return;
   }
+  setStep(1);
   const preview = $("preview");
   preview.srcObject = stream;
   preview.hidden = false;
+  $("preview-wrap").hidden = false;
   await preview.play();
   const chunks = [];
   recorder = new MediaRecorder(stream);
@@ -80,12 +142,13 @@ async function toggleRecording() {
     recordedBlob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
     stream.getTracks().forEach((t) => t.stop());
     preview.hidden = true;
-    $("record").textContent = "Start camera recording";
-    $("status").textContent = "Recording ready. Press Translate my signing.";
+    $("preview-wrap").hidden = true;
+    setRecordingUi(false);
+    setStatus("Recording ready. Press Translate my signing.");
   };
   recorder.start();
-  $("record").textContent = "Stop recording";
-  $("status").textContent = "Recording. Sign at normal speed, waist up in frame.";
+  setRecordingUi(true);
+  setStatus("Recording. Sign at normal speed, waist up in frame.");
 }
 
 function renderSegments(segments) {
@@ -94,35 +157,60 @@ function renderSegments(segments) {
   let anyLow = false;
   segments.forEach((seg) => {
     const li = document.createElement("li");
-    if (seg.low_confidence) { li.className = "low"; anyLow = true; }
+    li.className = "segment" + (seg.low_confidence ? " low" : "");
+    if (seg.low_confidence) anyLow = true;
     const pct = Math.round((seg.confidence || 0) * 100);
-    li.textContent = seg.text;
+
+    const text = document.createElement("p");
+    text.className = "segment-text";
+    text.textContent = seg.text;
+    li.appendChild(text);
+
+    const row = document.createElement("div");
+    row.className = "conf-row";
+    const track = document.createElement("div");
+    track.className = "conf-track";
+    track.setAttribute("role", "img");
+    track.setAttribute("aria-label", "Recognition confidence " + pct + " percent");
+    const fill = document.createElement("div");
+    fill.className = "conf-fill";
+    track.appendChild(fill);
     const conf = document.createElement("span");
     conf.className = "conf";
-    conf.textContent = "Confidence " + pct + "%" + (seg.low_confidence ? " — please check this one" : "");
-    li.appendChild(conf);
+    conf.textContent = "Confidence " + pct + "%" + (seg.low_confidence ? " — please check" : "");
+    row.appendChild(track);
+    row.appendChild(conf);
+    li.appendChild(row);
     list.appendChild(li);
+
+    // Animate the bar from zero on the next frame so the width transition runs.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { fill.style.width = pct + "%"; });
+    });
   });
   $("low-conf-note").hidden = !anyLow;
   $("confirm-box").hidden = false;
-  $("confirm-box").scrollIntoView({ behavior: "smooth" });
+  setStep(2);
+  scrollToEl($("confirm-box"));
 }
 
 async function translate() {
-  $("status").textContent = "Translating...";
-  const payload = { scenario: $("scenario").value };
-  const clipUrl = $("clip-url").value.trim();
-  if (clipUrl) payload.video_url = clipUrl;
-  const file = $("clip").files[0];
-  const blob = file || recordedBlob;
-  if (blob && !clipUrl) {
-    if (blob.size > 20 * 1024 * 1024) {
-      $("status").textContent = "That clip is over 20 MB. Please use a shorter clip.";
-      return;
-    }
-    payload.video_base64 = await blobToBase64(blob);
-  }
+  setStep(1);
+  setStatus("Translating", "busy");
+  $("translate").disabled = true;
   try {
+    const payload = { scenario: $("scenario").value };
+    const clipUrl = $("clip-url").value.trim();
+    if (clipUrl) payload.video_url = clipUrl;
+    const file = $("clip").files[0];
+    const blob = file || recordedBlob;
+    if (blob && !clipUrl) {
+      if (blob.size > 20 * 1024 * 1024) {
+        setStatus("That clip is over 20 MB. Please use a shorter clip.", "error");
+        return;
+      }
+      payload.video_base64 = await blobToBase64(blob);
+    }
     const res = await fetch("/api/translate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -131,13 +219,15 @@ async function translate() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Translation failed");
     pendingSegments = data.segments;
-    $("status").textContent = data.source === "mock"
-      ? "Mock translation ready. Check it below."
-      : "Translation ready (" + data.model + "). Check it below.";
+    setStatus(data.source === "mock"
+      ? "Mock translation ready. Check it below before the doctor sees it."
+      : "Translation ready (" + data.model + "). Check it below before the doctor sees it.");
     renderSegments(pendingSegments);
   } catch (err) {
-    $("status").textContent = "Could not translate: " + err.message +
-      ". Emergency cards above still work.";
+    setStatus("Could not translate: " + err.message +
+      ". Emergency cards above still work.", "error");
+  } finally {
+    $("translate").disabled = false;
   }
 }
 
@@ -160,22 +250,32 @@ async function renderSummary() {
     const items = data.summary[field] || [];
     if (!items.length) return;
     any = true;
+    const group = document.createElement("div");
+    group.className = "summary-group";
     const h = document.createElement("h3");
     h.textContent = labels[field];
-    wrap.appendChild(h);
+    group.appendChild(h);
     const ul = document.createElement("ul");
+    ul.className = "summary-items";
     items.forEach((item) => {
       const li = document.createElement("li");
-      li.textContent = item.value + " ";
+      li.className = "summary-item";
+      const value = document.createElement("span");
+      value.className = "summary-value";
+      value.textContent = item.value;
       const src = document.createElement("span");
       src.className = "source";
-      src.textContent = "(from: \"" + item.source + "\")";
+      src.textContent = "from: \"" + item.source + "\"";
+      li.appendChild(value);
       li.appendChild(src);
       ul.appendChild(li);
     });
-    wrap.appendChild(ul);
+    group.appendChild(ul);
+    wrap.appendChild(group);
   });
-  if (!any) wrap.innerHTML = "<p>Nothing structured found yet. The confirmed text above is still the record.</p>";
+  if (!any) {
+    wrap.innerHTML = "<p class=\"summary-empty\">Nothing structured found yet. The confirmed text above is still the record.</p>";
+  }
   wrap.dataset.text = confirmedSegments.map((s) => s.text).join(" ");
 }
 
@@ -183,6 +283,7 @@ function confirmSegments() {
   confirmedSegments = confirmedSegments.concat(pendingSegments);
   pendingSegments = [];
   $("confirm-box").hidden = true;
+  setStep(3);
   showBig(confirmedSegments.map((s) => s.text).join(" "));
   renderSummary();
 }
@@ -191,8 +292,13 @@ function doctorShow() {
   const text = $("doctor-input").value.trim();
   if (!text) return;
   $("doctor-text").textContent = text;
-  $("doctor-display").hidden = false;
-  $("doctor-display").scrollIntoView({ behavior: "smooth" });
+  const box = $("doctor-display");
+  box.hidden = false;
+  box.style.animation = "none";
+  void box.offsetWidth;
+  box.style.animation = "";
+  setStep(4);
+  scrollToEl(box);
 }
 
 function doctorSpeak() {
@@ -205,19 +311,25 @@ function doctorSpeak() {
 document.addEventListener("DOMContentLoaded", () => {
   renderCards();
   loadHealth();
+  setStep(0);
   $("record").addEventListener("click", toggleRecording);
   $("translate").addEventListener("click", translate);
   $("confirm").addEventListener("click", confirmSegments);
   $("retry").addEventListener("click", () => {
     pendingSegments = [];
     $("confirm-box").hidden = true;
-    $("status").textContent = "Okay, sign again when ready.";
+    setStatus("Okay, sign again when ready.");
   });
   $("doctor-show").addEventListener("click", doctorShow);
   $("doctor-speak").addEventListener("click", doctorSpeak);
   $("copy-summary").addEventListener("click", async () => {
     const text = $("summary").innerText;
-    try { await navigator.clipboard.writeText(text); } catch (err) { /* clipboard may be blocked */ }
+    try {
+      await navigator.clipboard.writeText(text);
+      $("copy-status").textContent = "Summary copied.";
+    } catch (err) {
+      $("copy-status").textContent = "Copy was blocked by the browser. You can select the summary text manually.";
+    }
   });
   $("print-summary").addEventListener("click", () => window.print());
   $("clear-all").addEventListener("click", () => {
@@ -230,7 +342,9 @@ document.addEventListener("DOMContentLoaded", () => {
     $("confirm-box").hidden = true;
     $("big-display").hidden = true;
     $("doctor-display").hidden = true;
-    $("summary").innerHTML = "<p>No confirmed translation yet.</p>";
-    $("status").textContent = "Cleared. Nothing from this visit is kept.";
+    $("summary").innerHTML = "<p class=\"summary-empty\">No confirmed translation yet.</p>";
+    $("copy-status").textContent = "";
+    resetStep();
+    setStatus("Cleared. Nothing from this visit is kept.");
   });
 });

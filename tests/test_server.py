@@ -94,3 +94,52 @@ class RobustnessTests(unittest.TestCase):
     def test_normalize_empty_and_junk(self):
         self.assertEqual(server.normalize_segments(None), [])
         self.assertEqual(server.normalize_segments([None, "x", {"text": ""}]), [])
+
+
+class SecurityHeaderTests(unittest.TestCase):
+    """Every response, static or API, carries the security header set;
+    API responses are never cached (they can carry patient text)."""
+
+    def _wsgi_get(self, path):
+        import io
+        import wsgi
+
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+            captured["headers"] = dict(headers)
+
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": path,
+            "CONTENT_LENGTH": "0",
+            "wsgi.input": io.BytesIO(b""),
+        }
+        body = b"".join(wsgi.application(environ, start_response))
+        return captured["status"], captured["headers"], body
+
+    def test_api_health_headers_and_no_store(self):
+        status, headers, _ = self._wsgi_get("/api/health")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(headers["Referrer-Policy"], "no-referrer")
+        self.assertIn("camera=(self)", headers["Permissions-Policy"])
+        self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
+        self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
+
+    def test_static_page_headers(self):
+        status, headers, body = self._wsgi_get("/")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(headers["Cache-Control"], "no-cache")
+        self.assertIn("script-src 'self'", headers["Content-Security-Policy"])
+        self.assertIn(b"MedSign Bridge", body)
+
+    def test_server_and_wsgi_share_header_set(self):
+        # wsgi.py imports the constants from server.py, so the hosted and
+        # standalone deployments cannot drift apart.
+        import wsgi
+
+        self.assertIs(wsgi.SECURITY_HEADERS, server.SECURITY_HEADERS)
+        self.assertEqual(server.API_CACHE_CONTROL, "no-store")
