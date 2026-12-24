@@ -46,6 +46,12 @@ class NormalizeTests(unittest.TestCase):
         self.assertAlmostEqual(segments[0]["confidence"], 0.8, places=6)
         self.assertFalse(segments[0]["low_confidence"])
 
+    def test_missing_confidence_stays_unknown_not_100_percent(self):
+        segments = server.normalize_segments(
+            [{"text": "Hello.", "start": 0, "end": 1}])
+        self.assertIsNone(segments[0]["confidence"])
+        self.assertTrue(segments[0]["low_confidence"])
+
     def test_v1_segment_shape(self):
         raw = [{"text": "Hello.", "start": 0, "end": 1, "confidence": 0.5}]
         segments = server.normalize_segments(raw)

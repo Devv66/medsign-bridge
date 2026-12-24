@@ -159,7 +159,8 @@ function renderSegments(segments) {
     const li = document.createElement("li");
     li.className = "segment" + (seg.low_confidence ? " low" : "");
     if (seg.low_confidence) anyLow = true;
-    const pct = Math.round((seg.confidence || 0) * 100);
+    const hasConfidence = typeof seg.confidence === "number" && isFinite(seg.confidence);
+    const pct = hasConfidence ? Math.round(Math.max(0, Math.min(1, seg.confidence)) * 100) : null;
 
     const text = document.createElement("p");
     text.className = "segment-text";
@@ -171,13 +172,18 @@ function renderSegments(segments) {
     const track = document.createElement("div");
     track.className = "conf-track";
     track.setAttribute("role", "img");
-    track.setAttribute("aria-label", "Recognition confidence " + pct + " percent");
+    track.setAttribute("aria-label", hasConfidence
+      ? "Recognition confidence " + pct + " percent"
+      : "Recognition confidence not reported by the API");
     const fill = document.createElement("div");
     fill.className = "conf-fill";
     track.appendChild(fill);
     const conf = document.createElement("span");
     conf.className = "conf";
-    conf.textContent = "Confidence " + pct + "%" + (seg.low_confidence ? " — please check" : "");
+    conf.textContent = hasConfidence
+      ? "Confidence " + pct + "%" + (seg.low_confidence ? " — please check" : "")
+      : "Confidence not reported — please check";
+    if (!hasConfidence) li.classList.add("conf-unknown");
     row.appendChild(track);
     row.appendChild(conf);
     li.appendChild(row);
@@ -185,7 +191,7 @@ function renderSegments(segments) {
 
     // Animate the bar from zero on the next frame so the width transition runs.
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => { fill.style.width = pct + "%"; });
+      requestAnimationFrame(() => { fill.style.width = (pct === null ? 0 : pct) + "%"; });
     });
   });
   $("low-conf-note").hidden = !anyLow;

@@ -530,3 +530,220 @@
     init();
   }
 })();
+
+/* ===== Reel upgrade v2 (separate layer; failure here cannot break v1/app) ===== */
+(function () {
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  function init() {
+    var hero = document.querySelector(".hero");
+    if (!hero) return;
+
+    /* ---- live caption typing + honest counters strip ---- */
+    var strip = document.createElement("div");
+    strip.className = "fx-caption-strip";
+    var phrases = [
+      "I have chest pain since this morning.",
+      "I am allergic to penicillin.",
+      "Please type your reply. I will read it here."
+    ];
+    var waveHtml = "";
+    for (var wi = 0; wi < 36; wi++) waveHtml += "<i></i>";
+    strip.innerHTML =
+      '<div class="fx-live-caption" aria-hidden="true">' +
+      '<span class="fx-caption-kicker">Live caption preview</span>' +
+      '<p class="fx-caption-text"><span class="fx-typed"></span><span class="fx-caret"></span></p>' +
+      '<div class="fx-wave">' + waveHtml + "</div>" +
+      '<p class="fx-caption-note">Sample wording for preview only. Real captions appear after you sign, and nothing reaches the doctor until you confirm.</p></div>' +
+      '<div class="fx-stats" aria-hidden="true">' +
+      '<div class="fx-stat"><span class="fx-stat-num" data-target="8">0</span><span class="fx-stat-label">Emergency cards, offline</span></div>' +
+      '<div class="fx-stat"><span class="fx-stat-num" data-target="5">0</span><span class="fx-stat-label">Steps, you confirm first</span></div>' +
+      '<div class="fx-stat"><span class="fx-stat-num" data-target="0">0</span><span class="fx-stat-label">Items stored by this app</span></div></div>';
+    var marquee = document.querySelector(".fx-marquee");
+    if (marquee) marquee.after(strip); else hero.after(strip);
+
+    var typed = strip.querySelector(".fx-typed");
+    var waveBars = Array.prototype.slice.call(strip.querySelectorAll(".fx-wave i"));
+    if (reduced) {
+      typed.textContent = phrases[0];
+      strip.querySelectorAll(".fx-stat-num").forEach(function (n) { n.textContent = n.dataset.target; });
+    } else {
+      var pi = 0, ci = 0, deleting = false, captionTimer = 0, stripVisible = true;
+      function typeStep() {
+        if (document.hidden || !stripVisible) { captionTimer = setTimeout(typeStep, 600); return; }
+        var phrase = phrases[pi];
+        ci += deleting ? -2 : 1;
+        if (ci >= phrase.length) { ci = phrase.length; deleting = true; captionTimer = setTimeout(typeStep, 2100); }
+        else if (ci <= 0) { ci = 0; deleting = false; pi = (pi + 1) % phrases.length; captionTimer = setTimeout(typeStep, 420); }
+        else captionTimer = setTimeout(typeStep, deleting ? 22 : 52);
+        typed.textContent = phrase.slice(0, ci);
+        waveBars.forEach(function (bar, i) {
+          var amp = deleting ? 30 : 38 + Math.abs(Math.sin(i * 0.7 + ci * 0.55)) * 60;
+          bar.style.height = amp.toFixed(0) + "%";
+        });
+      }
+      typeStep();
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (e) { stripVisible = e[0].isIntersecting; },
+          { threshold: 0.05 }).observe(strip);
+        var counted = false;
+        new IntersectionObserver(function (entries, io) {
+          if (!entries[0].isIntersecting || counted) return;
+          counted = true; io.disconnect();
+          strip.querySelectorAll(".fx-stat-num").forEach(function (num, idx) {
+            var target = parseInt(num.dataset.target, 10), start = performance.now() + idx * 160;
+            (function count(now) {
+              var t = Math.min(1, Math.max(0, (now - start) / 1100));
+              num.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 3))));
+              if (t < 1) requestAnimationFrame(count);
+            })(performance.now());
+          });
+        }, { threshold: 0.35 }).observe(strip);
+      }
+      var captionCard = strip.querySelector(".fx-live-caption");
+      if (fine && captionCard) captionCard.addEventListener("pointermove", function (e) {
+        var r = captionCard.getBoundingClientRect();
+        captionCard.style.setProperty("--fx-mx", ((e.clientX - r.left) / r.width * 100) + "%");
+        captionCard.style.setProperty("--fx-my", ((e.clientY - r.top) / r.height * 100) + "%");
+      });
+    }
+
+    /* ---- stagger reveal for cards / input cards ---- */
+    if (!reduced && "IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { e.target.classList.add("fx-in"); io.unobserve(e.target); }
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll(".cards, .input-grid").forEach(function (group) {
+        Array.prototype.slice.call(group.children).forEach(function (el, i) {
+          el.classList.add("fx-stagger");
+          el.style.setProperty("--fx-d", (i * 85) + "ms");
+          io.observe(el);
+        });
+      });
+    }
+
+    /* ---- scroll: hero exit drift + marquee velocity ---- */
+    var marqueeTrack = document.querySelector(".fx-marquee-track");
+    var lastY = window.scrollY;
+    window.addEventListener("scroll", function () {
+      var y = window.scrollY;
+      document.body.style.setProperty("--fx-scroll", String(Math.min(600, y)));
+      if (marqueeTrack && !reduced) {
+        var vel = Math.min(1, Math.abs(y - lastY) / 70);
+        marqueeTrack.style.animationDuration = (30 - vel * 17) + "s";
+      }
+      lastY = y;
+    }, { passive: true });
+
+    if (reduced) return;
+
+    /* ---- click pulse sparks ---- */
+    window.addEventListener("pointerdown", function (e) {
+      for (var s = 0; s < (window.innerWidth < 700 ? 6 : 12); s++) {
+        var spark = document.createElement("span");
+        spark.className = "fx-spark"; spark.setAttribute("aria-hidden", "true");
+        spark.style.left = e.clientX + "px"; spark.style.top = e.clientY + "px";
+        if (s % 3 === 0) spark.style.background = "#12a08d";
+        document.body.appendChild(spark);
+        var angle = (s / 12) * Math.PI * 2 + Math.random() * 0.5;
+        var dist = 46 + Math.random() * 64;
+        spark.animate([
+          { transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
+          { transform: "translate(" + (Math.cos(angle) * dist - 3) + "px," +
+              (Math.sin(angle) * dist - 3) + "px) scale(.2)", opacity: 0 }
+        ], { duration: 640 + Math.random() * 260, easing: "cubic-bezier(.16,1,.3,1)" })
+          .onfinish = (function (el) { return function () { el.remove(); }; })(spark);
+      }
+    }, { passive: true });
+
+    /* ---- hand-sign particle constellation inside hero scene card ----
+       21 illustrative landmarks morphing between open / point / fist-ish
+       poses; cursor bends nearby landmarks. Decorative, not recognition. */
+    var sceneCard = document.querySelector(".fx-hero-scene");
+    if (!sceneCard) return;
+    var note = document.createElement("span");
+    note.className = "fx-hand-note";
+    note.textContent = "Illustrative hand-landmark constellation";
+    sceneCard.appendChild(note);
+    var canvas = document.createElement("canvas");
+    canvas.className = "fx-hand"; canvas.setAttribute("aria-hidden", "true");
+    sceneCard.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    /* landmark layout (x,y in 0..1), wrist + 4 joints x 5 fingers */
+    var base = [[.50,.92],
+      [.38,.78],[.30,.68],[.24,.58],[.19,.49],
+      [.42,.62],[.40,.47],[.39,.34],[.38,.23],
+      [.52,.60],[.52,.43],[.52,.29],[.52,.17],
+      [.62,.62],[.64,.47],[.65,.35],[.66,.25],
+      [.71,.67],[.75,.55],[.78,.45],[.81,.37]];
+    var links = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+      [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+    var mouse = { x: -999, y: -999 };
+    sceneCard.style.pointerEvents = "auto";
+    sceneCard.addEventListener("pointermove", function (e) {
+      var r = sceneCard.getBoundingClientRect();
+      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+    });
+    sceneCard.addEventListener("pointerleave", function () { mouse.x = -999; mouse.y = -999; });
+    var W = 0, H = 0, raf = 0, visible = true;
+    function resize() {
+      var r = sceneCard.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = r.width; H = r.height;
+      canvas.width = Math.max(1, W * dpr); canvas.height = Math.max(1, H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(sceneCard);
+    }
+    function frame(now) {
+      raf = 0;
+      if (document.hidden || !visible || !W) { raf = requestAnimationFrame(frame); return; }
+      var t = now / 1000;
+      /* pose morph: fingers curl in a travelling wave, hand sways */
+      var sway = Math.sin(t * 0.8) * 0.03;
+      var pts = base.map(function (p, i) {
+        var finger = Math.floor((i - 1) / 4), joint = (i - 1) % 4;
+        var curl = i === 0 ? 0 : (0.5 + 0.5 * Math.sin(t * 1.35 - finger * 0.85)) * (joint + 1) * 0.028;
+        var x = (p[0] + sway + Math.sin(t * 1.7 + i) * 0.006) * W;
+        var y = (p[1] + curl + Math.cos(t * 1.4 + i * 0.7) * 0.005) * H;
+        var dx = x - mouse.x, dy = y - mouse.y, d = Math.hypot(dx, dy);
+        if (d < 95 && d > 0.01) { var push = (1 - d / 95) * 20; x += dx / d * push; y += dy / d * push; }
+        return [x, y];
+      });
+      ctx.clearRect(0, 0, W, H);
+      links.forEach(function (l) {
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(11,110,99,.42)"; ctx.lineWidth = 1.6;
+        ctx.moveTo(pts[l[0]][0], pts[l[0]][1]); ctx.lineTo(pts[l[1]][0], pts[l[1]][1]); ctx.stroke();
+      });
+      /* waveform echo under the hand: sign becomes sound */
+      ctx.beginPath();
+      for (var x = 14; x < W - 14; x += 6) {
+        var y = H * 0.94 + Math.sin(x * 0.09 + t * 4.2) * 5 * (0.4 + Math.abs(Math.sin(t * 1.35)));
+        if (x === 14) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = "rgba(217,138,31,.65)"; ctx.lineWidth = 2; ctx.stroke();
+      pts.forEach(function (p, i) {
+        var tip = i > 0 && (i - 1) % 4 === 3;
+        ctx.beginPath();
+        ctx.fillStyle = tip ? "rgba(217,138,31,.95)" : "rgba(18,160,141,.9)";
+        ctx.arc(p[0], p[1], tip ? 4.2 : 3.1, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.fillStyle = "rgba(255,255,255,.9)";
+        ctx.arc(p[0], p[1], 1.2, 0, 6.283); ctx.fill();
+      });
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && !raf) raf = requestAnimationFrame(frame);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

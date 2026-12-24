@@ -160,7 +160,10 @@ def build_summary(segments):
 
 def flag_segments(segments):
     for seg in segments:
-        seg["low_confidence"] = seg.get("confidence", 1.0) < LOW_CONFIDENCE
+        confidence = seg.get("confidence")
+        # Missing confidence stays unknown (None). It is flagged for a
+        # careful check instead of being presented as certain.
+        seg["low_confidence"] = confidence is None or confidence < LOW_CONFIDENCE
     return segments
 
 
@@ -208,7 +211,7 @@ def normalize_segments(raw):
             "text": text,
             "start": item.get("start", item.get("timestamp_start_sec", 0)),
             "end": item.get("end", item.get("timestamp_end_sec", 0)),
-            "confidence": confidence if confidence is not None else 1.0,
+            "confidence": confidence,  # None when the API reports none; never invent 100%
         })
     return flag_segments(segments)
 
