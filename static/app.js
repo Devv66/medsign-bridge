@@ -389,3 +389,49 @@ document.addEventListener("DOMContentLoaded", () => {
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
   items.forEach((el) => observer.observe(el));
 })();
+
+/* Butter polish: hero stat count-up and top-nav section tracking.
+   Decorative only; the printed values are the real ones and the count
+   always lands exactly on them. Reduced motion leaves them standing. */
+(function initPolish() {
+  const links = {};
+  document.querySelectorAll(".topnav a").forEach((a) => {
+    links[a.getAttribute("href").slice(1)] = a;
+  });
+  if ("IntersectionObserver" in window) {
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting || !links[en.target.id]) return;
+        Object.keys(links).forEach((k) => {
+          links[k].classList.toggle("ms-active", k === en.target.id);
+        });
+      });
+    }, { rootMargin: "-20% 0px -65% 0px" });
+    Object.keys(links).forEach((id) => {
+      const n = document.getElementById(id);
+      if (n) spy.observe(n);
+    });
+  }
+
+  if (prefersReducedMotion.matches) return;
+
+  function countUp(node, target, suffix, delay) {
+    if (!node || target <= 0) return;
+    let start = null;
+    const DUR = 1000;
+    function frame(now) {
+      if (start === null) start = now;
+      const t = Math.min(1, (now - start) / DUR);
+      const eased = 1 - Math.pow(1 - t, 4);
+      node.textContent = Math.round(target * eased) + suffix;
+      if (t < 1) requestAnimationFrame(frame);
+      else node.textContent = target + suffix;
+    }
+    setTimeout(() => requestAnimationFrame(frame), delay);
+  }
+
+  document.querySelectorAll(".hero-stats dt").forEach((dt, i) => {
+    const m = dt.textContent.trim().match(/^(\d+)(\/40| gate)?$/);
+    if (m) countUp(dt, parseInt(m[1], 10), m[2] || "", 560 + i * 90);
+  });
+})();

@@ -909,3 +909,148 @@ input[type="file"]::file-selector-button {
 }
 input[type="file"]::file-selector-button:hover { background: var(--accent-tint); border-color: var(--accent); }
 input[type="file"][disabled]::file-selector-button { cursor: not-allowed; opacity: 0.6; }
+
+/* ---------- Butter polish: staggered reveal, lift, micro-interactions ----
+   Transform/opacity only, one easing. Entrance animations use backwards
+   fill so hover transforms own the resting state, and nothing is hidden
+   if JS fails: the reveal gate stays exactly as it was. */
+@keyframes ms-rise {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.mode-banner, .hero-copy > *, .gate-card, .rail-wrap {
+  animation: ms-rise 0.85s var(--ease) backwards;
+}
+.hero-copy > *:nth-child(2) { animation-delay: 90ms; }
+.hero-copy > *:nth-child(3) { animation-delay: 180ms; }
+.hero-copy > *:nth-child(4) { animation-delay: 270ms; }
+.hero-copy > *:nth-child(5) { animation-delay: 360ms; }
+.hero-copy > *:nth-child(6) { animation-delay: 450ms; }
+.gate-card { animation-delay: 220ms; }
+.rail-wrap { animation-delay: 520ms; }
+.gate-steps li { animation: ms-rise 0.7s var(--ease) backwards; }
+.gate-steps li:nth-child(1) { animation-delay: 380ms; }
+.gate-steps li:nth-child(2) { animation-delay: 480ms; }
+.gate-steps li:nth-child(3) { animation-delay: 580ms; }
+.gate-example { animation: ms-rise 0.7s var(--ease) 680ms backwards; }
+.hero-stats > div {
+  animation: ms-rise 0.7s var(--ease) backwards;
+  transition: transform 0.4s var(--ease);
+}
+.hero-stats > div:nth-child(1) { animation-delay: 520ms; }
+.hero-stats > div:nth-child(2) { animation-delay: 600ms; }
+.hero-stats > div:nth-child(3) { animation-delay: 680ms; }
+.hero-stats > div:nth-child(4) { animation-delay: 760ms; }
+.hero-stats > div:hover { transform: translateY(-3px); }
+.hero-stats dt { font-variant-numeric: tabular-nums; }
+/* Brand arc draws itself once on load; dots settle after. */
+.brand-arc {
+  stroke-dasharray: 90; stroke-dashoffset: 90;
+  animation: ms-draw 1.1s var(--ease) 150ms forwards;
+}
+@keyframes ms-draw { to { stroke-dashoffset: 0; } }
+.brand-dot { animation: ms-rise 0.6s var(--ease) backwards; }
+.dot-patient { animation-delay: 500ms; }
+.dot-doctor { animation-delay: 650ms; }
+.brand-mark { transition: transform 0.5s var(--ease); }
+.brand:hover .brand-mark { transform: translateY(-2px); }
+/* Top nav: underline grows from the left; scrollspy marks the section. */
+.topnav a { position: relative; }
+.topnav a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  border-radius: 2px; background: var(--accent);
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 0.4s var(--ease);
+}
+.topnav a:hover::after, .topnav a.ms-active::after { transform: scaleX(1); }
+.topnav a.ms-active { color: var(--ink); }
+/* Live dot breathes gently; mock/offline stay still and honest. */
+.mode-banner.is-live .mode-dot { animation: ms-breathe 2.4s var(--ease) infinite; }
+@keyframes ms-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.8); }
+}
+/* Scroll reveal, richer: panels rise further, children stagger in. */
+html.js .reveal {
+  transform: translateY(24px);
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+}
+.reveal.is-in .panel-head, .reveal.is-in .limits-grid article,
+.reveal.is-in .card, .reveal.is-in .input-card {
+  animation: ms-rise 0.7s var(--ease) backwards;
+}
+.reveal.is-in .card:nth-child(2), .reveal.is-in .input-card:nth-child(2),
+.reveal.is-in .limits-grid article:nth-child(2) { animation-delay: 70ms; }
+.reveal.is-in .card:nth-child(3), .reveal.is-in .input-card:nth-child(3),
+.reveal.is-in .limits-grid article:nth-child(3) { animation-delay: 140ms; }
+.reveal.is-in .card:nth-child(4), .reveal.is-in .input-card:nth-child(4),
+.reveal.is-in .limits-grid article:nth-child(4) { animation-delay: 210ms; }
+.reveal.is-in .card:nth-child(5) { animation-delay: 280ms; }
+.reveal.is-in .card:nth-child(6) { animation-delay: 350ms; }
+.reveal.is-in .card:nth-child(7) { animation-delay: 420ms; }
+.reveal.is-in .card:nth-child(8) { animation-delay: 490ms; }
+/* Card lift everywhere it helps, never on disabled inputs. */
+.input-card { transition: transform 0.4s var(--ease), border-color 0.3s var(--ease),
+  box-shadow 0.4s var(--ease), opacity 0.3s var(--ease); }
+.input-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+.input-card.is-disabled:hover { transform: none; box-shadow: none; }
+.gate-card { transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease); }
+.gate-card:hover { transform: translateY(-3px); }
+.card:hover { transform: translateY(-4px); }
+.limits-grid article { transition: transform 0.4s var(--ease); }
+.limits-grid article:hover { transform: translateY(-3px); }
+/* Rail: active node pops with a soft ring, fill already scaleX. */
+.rail-step.is-active .rail-node {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 6px var(--accent-tint);
+}
+.rail-node { transition: background-color 0.35s var(--ease), color 0.35s var(--ease),
+  border-color 0.35s var(--ease), transform 0.45s var(--ease),
+  box-shadow 0.45s var(--ease); }
+/* Button micro-interactions: press settle + one sheen pass on primary. */
+.btn { position: relative; overflow: hidden; }
+.btn:active { transform: translateY(0) scale(0.98); }
+.btn-primary::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-160%) skewX(-18deg); pointer-events: none;
+}
+.btn-primary:hover::after, .btn-primary:focus-visible::after {
+  transform: translateX(320%) skewX(-18deg);
+  transition: transform 0.8s var(--ease);
+}
+.btn .btn-icon { transition: transform 0.35s var(--ease); }
+.btn:hover .btn-icon { transform: scale(1.1); }
+/* Results arrive in sequence: segments, summary items, big text. */
+.segment, .summary-item { animation: ms-rise 0.6s var(--ease) backwards; }
+.segment:nth-child(2), .summary-item:nth-child(2) { animation-delay: 80ms; }
+.segment:nth-child(3), .summary-item:nth-child(3) { animation-delay: 160ms; }
+.segment:nth-child(4), .summary-item:nth-child(4) { animation-delay: 240ms; }
+.big-display .big-text { animation: ms-rise 0.7s var(--ease) 120ms backwards; }
+.privacy-shield { transition: transform 0.4s var(--ease); }
+.privacy-shield:hover { transform: translateY(-2px); }
+@media (hover: none) {
+  .input-card:hover, .gate-card:hover, .limits-grid article:hover,
+  .hero-stats > div:hover, .privacy-shield:hover { transform: none; }
+  .card:hover { transform: none; }
+}
+@media (max-width: 640px) {
+  @keyframes ms-rise {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .mode-banner, .hero-copy > *, .gate-card, .rail-wrap {
+    animation-duration: 0.6s;
+  }
+  html.js .reveal { transform: translateY(14px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-arc { animation: none; stroke-dashoffset: 0; }
+  .mode-banner.is-live .mode-dot { animation: none; }
+  .btn-primary::after { display: none; }
+  .input-card:hover, .gate-card:hover, .limits-grid article:hover { transform: none; }
+}
+@media print {
+  .mode-banner, .hero-copy > *, .gate-card, .rail-wrap,
+  .segment, .summary-item { animation: none; }
+}
