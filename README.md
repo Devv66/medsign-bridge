@@ -145,8 +145,10 @@ needing no key, and the per-client rate limit returning 429.
 - **Rate limit is per instance.** `/api/translate` allows 10 requests per
   minute per client address (429 with Retry-After beyond that) so the
   public endpoint cannot drain API credits. The counter is in memory, so
-  on serverless hosting each instance counts separately; it is a brake,
-  not a hard global quota.
+  on serverless hosting each instance counts separately and a burst spread
+  across instances may not trip it (verified live 2026-12-25: 12 rapid
+  requests stayed under it); it is a brake, not a hard global quota. A
+  shared store would be needed for a hard cap.
 - **No realtime captions yet.** Live WebRTC translation is a stretch goal;
   this build translates short recorded/uploaded clips.
 - **Demo signing footage** must come from a consenting signer or a licensed
