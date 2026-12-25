@@ -119,17 +119,20 @@ to check the link, then switch the mode to live.
 python3 -m unittest discover -s tests -v
 ```
 
-9 tests cover mock scenarios and low-confidence flagging, summary extraction
+19 tests cover mock scenarios and low-confidence flagging, summary extraction
 with sources and de-duplication, segment normalization for both API shapes
-(including legacy log-confidence), junk-input robustness, and mock mode
-needing no key.
+(including legacy log-confidence), junk-input robustness, mock mode
+needing no key, and the per-client rate limit returning 429.
 
 ## Honest limitations
 
-- **Live path is untested until a real API key exists.** The v1 request and
-  polling details follow docs.sign-speak.com and the homepage example as read
-  on 2026-12-18. They must be confirmed against the Quickstart with a real
-  key before the demo; the code says this where it matters.
+- **Live v1 path is URL-only.** Three licensed FLEURS-ASL clips were run
+  through the live app on 2026-12-22 (see EVALUATION.md): core meaning
+  survived in all three, part of every sentence was dropped or distorted,
+  and no per-segment confidence was returned. The deployed v1 connection
+  accepts a public clip URL only, so camera recording and file upload are
+  disabled in that mode; a public URL is a poor fit for private patient
+  video, which is stated in the UI. Direct upload needs the legacy flavor.
 - **ASL only.** The API recognizes American Sign Language. Pakistani Sign
   Language and other sign languages are not supported, and the app does not
   claim otherwise.
@@ -139,6 +142,11 @@ needing no key.
 - **Summary extraction is keyword rules.** It can miss phrasing it does not
   know. Every field links to its source sentence so a human can verify, and
   the confirmed transcript remains the real record.
+- **Rate limit is per instance.** `/api/translate` allows 10 requests per
+  minute per client address (429 with Retry-After beyond that) so the
+  public endpoint cannot drain API credits. The counter is in memory, so
+  on serverless hosting each instance counts separately; it is a brake,
+  not a hard global quota.
 - **No realtime captions yet.** Live WebRTC translation is a stretch goal;
   this build translates short recorded/uploaded clips.
 - **Demo signing footage** must come from a consenting signer or a licensed

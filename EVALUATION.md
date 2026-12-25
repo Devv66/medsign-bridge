@@ -1,7 +1,7 @@
 # Evaluation — measured numbers, honest limits
 
 Run it yourself: `python3 eval/run_eval.py` and
-`python3 -m unittest discover -s tests` (12 tests).
+`python3 -m unittest discover -s tests` (19 tests).
 
 ## What we measured (22 Dec 2026)
 

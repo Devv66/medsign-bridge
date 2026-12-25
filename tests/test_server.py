@@ -149,3 +149,50 @@ class SecurityHeaderTests(unittest.TestCase):
 
         self.assertIs(wsgi.SECURITY_HEADERS, server.SECURITY_HEADERS)
         self.assertEqual(server.API_CACHE_CONTROL, "no-store")
+
+
+class RateLimitTests(unittest.TestCase):
+    def test_allows_up_to_limit_then_blocks_with_retry_after(self):
+        limiter = server.RateLimiter(limit=3, window=60)
+        for _ in range(3):
+            allowed, _ = limiter.check("1.2.3.4", now=100.0)
+            self.assertTrue(allowed)
+        allowed, retry_after = limiter.check("1.2.3.4", now=100.0)
+        self.assertFalse(allowed)
+        self.assertGreater(retry_after, 0)
+        self.assertLessEqual(retry_after, 61)
+
+    def test_window_resets_and_clients_are_isolated(self):
+        limiter = server.RateLimiter(limit=1, window=60)
+        self.assertTrue(limiter.check("a", now=0.0)[0])
+        self.assertFalse(limiter.check("a", now=10.0)[0])
+        self.assertTrue(limiter.check("b", now=10.0)[0])
+        self.assertTrue(limiter.check("a", now=61.0)[0])
+
+    def test_wsgi_translate_returns_429_when_over_limit(self):
+        import io
+        import wsgi
+
+        original = wsgi.TRANSLATE_LIMITER
+        wsgi.TRANSLATE_LIMITER = server.RateLimiter(limit=0, window=60)
+        try:
+            captured = {}
+
+            def start_response(status, headers):
+                captured["status"] = status
+                captured["headers"] = dict(headers)
+
+            body = b'{"scenario": "fever"}'
+            environ = {
+                "REQUEST_METHOD": "POST",
+                "PATH_INFO": "/api/translate",
+                "CONTENT_LENGTH": str(len(body)),
+                "REMOTE_ADDR": "203.0.113.9",
+                "wsgi.input": io.BytesIO(body),
+            }
+            payload = b"".join(wsgi.application(environ, start_response))
+        finally:
+            wsgi.TRANSLATE_LIMITER = original
+        self.assertEqual(captured["status"], "429 Too Many Requests")
+        self.assertIn("Retry-After", captured["headers"])
+        self.assertIn(b"Too many", payload)

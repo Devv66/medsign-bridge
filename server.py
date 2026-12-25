@@ -26,6 +26,7 @@ import base64
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -41,6 +42,36 @@ MODE = os.environ.get("SIGN_SPEAK_MODE", "mock").lower()
 FLAVOR = os.environ.get("SIGN_SPEAK_API_FLAVOR", "v1").lower()
 MODEL = os.environ.get("SIGN_SPEAK_MODEL", "iris.5.glance")
 API_KEY = os.environ.get("SIGN_SPEAK_API_KEY", "")
+# Per-client cap on /api/translate so the public endpoint cannot drain
+# API credits. In-memory per process: on serverless hosts each instance
+# counts separately, so this is a brake, not a hard global quota.
+RATE_LIMIT_MAX = int(os.environ.get("RATE_LIMIT_MAX", "10"))
+RATE_LIMIT_WINDOW = float(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "60"))
+
+
+class RateLimiter:
+    """Fixed-window counter keyed by client address."""
+
+    def __init__(self, limit, window):
+        self.limit = limit
+        self.window = window
+        self._hits = {}
+        self._lock = threading.Lock()
+
+    def check(self, key, now=None):
+        """Return (allowed, retry_after_seconds)."""
+        now = time.monotonic() if now is None else now
+        with self._lock:
+            start, count = self._hits.get(key, (now, 0))
+            if now - start >= self.window:
+                start, count = now, 0
+            if count >= self.limit:
+                return False, max(1, int(self.window - (now - start)) + 1)
+            self._hits[key] = (start, count + 1)
+            return True, 0
+
+
+TRANSLATE_LIMITER = RateLimiter(RATE_LIMIT_MAX, RATE_LIMIT_WINDOW)
 
 # Mock scenarios: what a signer would have signed, as IRIS-style segments.
 # One segment is deliberately low confidence so the confirm flow is visible.
@@ -298,11 +329,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.send_header("Cache-Control", cache_control)
 
-    def send_json(self, status, obj):
+    def send_json(self, status, obj, extra_headers=None):
         data = json.dumps(obj).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_security_headers(API_CACHE_CONTROL)
+        for name, value in (extra_headers or {}).items():
+            self.send_header(name, value)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -345,9 +378,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "invalid JSON"})
             return
         if self.path == "/api/translate":
+            forwarded = self.headers.get("X-Forwarded-For", "")
+            client = forwarded.split(",")[0].strip() or self.client_address[0]
+            allowed, retry_after = TRANSLATE_LIMITER.check(client)
+            if not allowed:
+                self.send_json(429, {"error": "Too many translation requests. Wait a minute and try again. Emergency cards still work."},
+                               {"Retry-After": str(retry_after)})
+                return
             try:
                 segments, source = translate(payload)
-            except (ValueError, RuntimeError) as exc:
+            except ValueError as exc:
+                # Bad/missing input is the caller's error, not an upstream 502.
+                self.send_json(400, {"error": str(exc)})
+                return
+            except RuntimeError as exc:
                 self.send_json(502, {"error": str(exc)})
                 return
             except urllib.error.HTTPError as exc:

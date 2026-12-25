@@ -92,7 +92,16 @@ async function loadHealth() {
     if (health.mode === "live") {
       pill.classList.add("is-live");
       $("mode-text").textContent =
-        "Live mode: signing is translated by the Sign-Speak API (" + health.model + ").";
+        "Live mode: signing is translated by the Sign-Speak API (" + health.model + ")." +
+        (health.flavor === "v1"
+          ? " This live connection accepts a public clip link only, so camera recording and file upload are off here. Do not paste a private patient clip link."
+          : "");
+      if (health.flavor === "v1") {
+        // v1 takes a public URL only; recording/uploading would always fail.
+        $("record").disabled = true;
+        $("clip").disabled = true;
+        $("scenario").disabled = true;
+      }
     } else {
       pill.classList.add("is-mock");
       $("mode-text").textContent =

@@ -23,6 +23,7 @@ from server import (
     MODEL,
     API_KEY,
     SECURITY_HEADERS,
+    TRANSLATE_LIMITER,
     STATIC,
     STATIC_CACHE_CONTROL,
     build_summary,
@@ -35,6 +36,7 @@ STATUS_TEXT = {
     404: "404 Not Found",
     405: "405 Method Not Allowed",
     413: "413 Payload Too Large",
+    429: "429 Too Many Requests",
     502: "502 Bad Gateway",
 }
 
@@ -45,7 +47,7 @@ CONTENT_TYPES = {
 }
 
 
-def _respond(start_response, status, body, content_type, cache_control):
+def _respond(start_response, status, body, content_type, cache_control, extra_headers=None):
     # Same security header set as the standalone server (server.py), so the
     # hosted deployment is never weaker than the local one.
     headers = [
@@ -54,11 +56,12 @@ def _respond(start_response, status, body, content_type, cache_control):
         ("Cache-Control", cache_control),
     ]
     headers.extend(SECURITY_HEADERS.items())
+    headers.extend((extra_headers or {}).items())
     start_response(STATUS_TEXT[status], headers)
     return [body]
 
 
-def _json(start_response, status, data):
+def _json(start_response, status, data, extra_headers=None):
     # API responses can carry patient text: never cached anywhere.
     return _respond(
         start_response,
@@ -66,6 +69,7 @@ def _json(start_response, status, data):
         json.dumps(data).encode(),
         "application/json",
         API_CACHE_CONTROL,
+        extra_headers,
     )
 
 
@@ -128,9 +132,21 @@ def application(environ, start_response):
         return _json(start_response, error_status, error)
 
     if path == "/api/translate":
+        forwarded = environ.get("HTTP_X_FORWARDED_FOR", "")
+        client = forwarded.split(",")[0].strip() or environ.get("REMOTE_ADDR", "unknown")
+        allowed, retry_after = TRANSLATE_LIMITER.check(client)
+        if not allowed:
+            return _json(
+                start_response,
+                429,
+                {"error": "Too many translation requests. Wait a minute and try again. Emergency cards still work."},
+                {"Retry-After": str(retry_after)},
+            )
         try:
             segments, source = translate(payload)
-        except (ValueError, RuntimeError) as exc:
+        except ValueError as exc:
+            return _json(start_response, 400, {"error": str(exc)})
+        except RuntimeError as exc:
             return _json(start_response, 502, {"error": str(exc)})
         except urllib.error.HTTPError as exc:
             return _json(
