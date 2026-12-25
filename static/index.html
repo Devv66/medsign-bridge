@@ -6,241 +6,334 @@
 <meta name="description" content="MedSign Bridge helps a Deaf patient sign to a doctor or emergency responder. The patient confirms every translation before it is shown. Nothing is stored.">
 <title>MedSign Bridge — sign to your doctor, be understood</title>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="scene-fx.css">
 </head>
 <body>
 <a class="skip-link" href="#cards-heading">Skip to emergency cards</a>
 
-<div class="ambient" aria-hidden="true">
-  <span class="ambient-blob blob-a"></span>
-  <span class="ambient-blob blob-b"></span>
-  <span class="ambient-blob blob-c"></span>
-</div>
-
 <header class="topbar">
-  <div class="brand">
-    <svg class="brand-mark" viewBox="0 0 64 40" role="img" aria-label="MedSign Bridge logo: an arc joining two points">
-      <path class="brand-arc" d="M6 32 Q32 -6 58 32" fill="none" stroke-width="5" stroke-linecap="round"/>
-      <path class="brand-deck" d="M4 34 H60" fill="none" stroke-width="4" stroke-linecap="round"/>
-      <circle class="brand-dot dot-patient" cx="8" cy="26" r="5"/>
-      <circle class="brand-dot dot-doctor" cx="56" cy="26" r="5"/>
-    </svg>
-    <div class="brand-text">
-      <p class="brand-name">MedSign Bridge</p>
-      <p class="brand-sub">Patient &harr; Doctor, in sign</p>
-    </div>
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="MedSign Bridge home">
+      <svg class="brand-mark" viewBox="0 0 64 40" aria-hidden="true">
+        <path class="brand-arc" d="M6 32 Q32 -6 58 32" fill="none" stroke-width="5" stroke-linecap="round"/>
+        <path class="brand-deck" d="M4 34 H60" fill="none" stroke-width="4" stroke-linecap="round"/>
+        <circle class="brand-dot dot-patient" cx="8" cy="26" r="5"/>
+        <circle class="brand-dot dot-doctor" cx="56" cy="26" r="5"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">MedSign Bridge</span>
+        <span class="brand-sub">Patient to doctor, in sign</span>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#cards-section">Emergency cards</a>
+      <a href="#sign">Sign</a>
+      <a href="#doctor">Doctor reply</a>
+      <a href="#summary-section">Summary</a>
+      <a href="#limits">Honest limits</a>
+    </nav>
   </div>
-  <p id="mode-banner" class="mode-pill" role="status">
+</header>
+
+<div class="page" id="top">
+  <p id="mode-banner" class="mode-banner" role="status">
     <span class="mode-dot" aria-hidden="true"></span>
     <span id="mode-text">Checking connection...</span>
   </p>
-</header>
 
-<div class="hero">
-  <h1>Sign to your doctor.<br><span class="hero-accent">Be understood.</span></h1>
-  <p class="tagline">You sign. The translation appears here first. Nothing is shown to the doctor until you confirm it is right.</p>
-  <ul class="trust-row">
-    <li><span class="trust-check" aria-hidden="true"></span>You confirm first</li>
-    <li><span class="trust-check" aria-hidden="true"></span>Nothing is stored</li>
-    <li><span class="trust-check" aria-hidden="true"></span>Emergency cards work offline</li>
-  </ul>
-</div>
-
-<nav class="rail-wrap" aria-label="Visit progress">
-  <ol class="rail" id="step-rail">
-    <li class="rail-step is-active" data-step="0" aria-current="step">
-      <span class="rail-node" aria-hidden="true">1</span>
-      <span class="rail-label">Cards</span>
-    </li>
-    <li class="rail-step" data-step="1">
-      <span class="rail-node" aria-hidden="true">2</span>
-      <span class="rail-label">Sign</span>
-    </li>
-    <li class="rail-step" data-step="2">
-      <span class="rail-node" aria-hidden="true">3</span>
-      <span class="rail-label">Confirm</span>
-    </li>
-    <li class="rail-step" data-step="3">
-      <span class="rail-node" aria-hidden="true">4</span>
-      <span class="rail-label">Doctor</span>
-    </li>
-    <li class="rail-step" data-step="4">
-      <span class="rail-node" aria-hidden="true">5</span>
-      <span class="rail-label">Summary</span>
-    </li>
-  </ol>
-  <div class="rail-track" aria-hidden="true"><div class="rail-fill" id="rail-fill"></div></div>
-</nav>
-
-<main>
-  <!-- Step 1: emergency cards -->
-  <section class="panel panel-emergency" aria-labelledby="cards-heading">
-    <div class="panel-head">
-      <span class="panel-number number-emergency" aria-hidden="true">1</span>
-      <div>
-        <h2 id="cards-heading" tabindex="-1">Emergency cards</h2>
-        <p class="panel-lede">No connection and no AI needed. Tap a card, then show the screen.</p>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Accessible care &middot; Confirm first &middot; Nothing stored</p>
+      <h1>Sign to your doctor.<br><span class="hero-accent">Be understood.</span></h1>
+      <p class="tagline">You sign. The translation appears here first. Nothing is shown to the doctor until you confirm it is right.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#sign">Translate my signing</a>
+        <a class="btn btn-outline" href="#cards-section">Emergency cards</a>
       </div>
-      <span class="panel-badge badge-offline">Works offline</span>
+      <ul class="trust-row">
+        <li>You confirm first</li>
+        <li>Nothing is stored</li>
+        <li>Emergency cards work offline</li>
+      </ul>
+      <dl class="hero-stats">
+        <div>
+          <dt>0</dt>
+          <dd>video, transcript or summary stored by this app</dd>
+        </div>
+        <div>
+          <dt>8</dt>
+          <dd>emergency cards that need no connection and no AI</dd>
+        </div>
+        <div>
+          <dt>40/40</dt>
+          <dd>labeled summary items found in the local evaluation</dd>
+        </div>
+        <div>
+          <dt>1 gate</dt>
+          <dd>your confirmation, before the doctor sees a word</dd>
+        </div>
+      </dl>
     </div>
-    <div class="cards" id="cards"></div>
-    <div id="big-display" class="big-display" aria-live="polite" hidden>
-      <p class="big-kicker">Show this screen</p>
-      <p id="big-text" class="big-text"></p>
-      <button type="button" id="big-close" class="btn btn-ghost-light">Back to cards</button>
-    </div>
+
+    <aside class="gate-card reveal" aria-label="How the confirmation gate works">
+      <div class="gate-card-head">
+        <p class="gate-card-kicker">The confirmation gate</p>
+        <span class="gate-card-badge">You are the gate</span>
+      </div>
+      <ol class="gate-steps">
+        <li>
+          <span class="gate-step-num">1</span>
+          <div>
+            <strong>Patient signs</strong>
+            <p>A short clip, or an emergency card with no connection at all.</p>
+          </div>
+        </li>
+        <li>
+          <span class="gate-step-num">2</span>
+          <div>
+            <strong>Translation returns to the patient first</strong>
+            <p>Each phrase is shown with its confidence. Low confidence is flagged, never hidden.</p>
+          </div>
+        </li>
+        <li>
+          <span class="gate-step-num">3</span>
+          <div>
+            <strong>Patient confirms, or signs again</strong>
+            <p>Only confirmed text is shown large to the doctor and kept in the visit summary.</p>
+          </div>
+        </li>
+      </ol>
+      <div class="gate-example">
+        <p class="gate-example-label">Example layout — not a live translation</p>
+        <p class="gate-example-text">&ldquo;I have chest pain since this morning.&rdquo;</p>
+        <p class="gate-example-meta">Confidence is shown per phrase. If it is low, the phrase is marked for re-checking.</p>
+      </div>
+    </aside>
   </section>
 
-  <!-- Step 2: sign -->
-  <section class="panel" aria-labelledby="sign-heading">
-    <div class="panel-head">
-      <span class="panel-number" aria-hidden="true">2</span>
-      <div>
-        <h2 id="sign-heading">Sign your message</h2>
-        <p class="panel-lede">Record with the camera, upload a short clip, or paste a clip link. Landscape, waist up, normal speed.</p>
-      </div>
-    </div>
+  <nav class="rail-wrap" aria-label="Visit progress">
+    <ol class="rail" id="step-rail">
+      <li class="rail-step is-active" data-step="0" aria-current="step">
+        <span class="rail-node" aria-hidden="true">1</span>
+        <span class="rail-label">Cards</span>
+      </li>
+      <li class="rail-step" data-step="1">
+        <span class="rail-node" aria-hidden="true">2</span>
+        <span class="rail-label">Sign</span>
+      </li>
+      <li class="rail-step" data-step="2">
+        <span class="rail-node" aria-hidden="true">3</span>
+        <span class="rail-label">Confirm</span>
+      </li>
+      <li class="rail-step" data-step="3">
+        <span class="rail-node" aria-hidden="true">4</span>
+        <span class="rail-label">Doctor</span>
+      </li>
+      <li class="rail-step" data-step="4">
+        <span class="rail-node" aria-hidden="true">5</span>
+        <span class="rail-label">Summary</span>
+      </li>
+    </ol>
+    <div class="rail-track" aria-hidden="true"><div class="rail-fill" id="rail-fill"></div></div>
+  </nav>
 
-    <div class="input-grid">
-      <div class="input-card">
-        <h3 class="input-title">
-          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5" fill="none" stroke-width="2"/><path d="M15.5 10.5 21 7v10l-5.5-3.5" fill="none" stroke-width="2" stroke-linejoin="round"/></svg>
-          Camera
-        </h3>
-        <p>Record your signing right here. The camera is used only while you record.</p>
-        <button type="button" id="record" class="btn btn-outline btn-block">
-          <span class="record-dot" aria-hidden="true"></span>
-          <span id="record-label">Start camera recording</span>
+  <main>
+    <!-- Step 1: emergency cards -->
+    <section class="panel panel-emergency reveal" id="cards-section" aria-labelledby="cards-heading">
+      <div class="panel-head">
+        <span class="panel-number number-emergency" aria-hidden="true">1</span>
+        <div>
+          <p class="panel-eyebrow">Step 1 &middot; No AI needed</p>
+          <h2 id="cards-heading" tabindex="-1">Emergency cards</h2>
+          <p class="panel-lede">No connection and no AI needed. Tap a card, then show the screen.</p>
+        </div>
+        <span class="panel-badge badge-offline">Works offline</span>
+      </div>
+      <div class="cards" id="cards"></div>
+      <div id="big-display" class="big-display" aria-live="polite" hidden>
+        <p class="big-kicker">Show this screen</p>
+        <p id="big-text" class="big-text"></p>
+        <button type="button" id="big-close" class="btn btn-ghost-light">Back to cards</button>
+      </div>
+    </section>
+
+    <!-- Step 2: sign -->
+    <section class="panel reveal" id="sign" aria-labelledby="sign-heading">
+      <div class="panel-head">
+        <span class="panel-number" aria-hidden="true">2</span>
+        <div>
+          <p class="panel-eyebrow">Step 2 &middot; Short clip</p>
+          <h2 id="sign-heading">Sign your message</h2>
+          <p class="panel-lede">Record with the camera, upload a short clip, or paste a clip link. Landscape, waist up, normal speed.</p>
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <div class="input-card">
+          <h3 class="input-title">
+            <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5" fill="none" stroke-width="2"/><path d="M15.5 10.5 21 7v10l-5.5-3.5" fill="none" stroke-width="2" stroke-linejoin="round"/></svg>
+            Camera
+          </h3>
+          <p>Record your signing right here. The camera is used only while you record.</p>
+          <button type="button" id="record" class="btn btn-outline btn-block">
+            <span class="record-dot" aria-hidden="true"></span>
+            <span id="record-label">Start camera recording</span>
+          </button>
+        </div>
+
+        <div class="input-card">
+          <h3 class="input-title">
+            <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+            Upload a clip
+          </h3>
+          <label class="field-label" for="clip">Signing clip file (under 20 MB)</label>
+          <input type="file" id="clip" accept="video/*">
+        </div>
+
+        <div class="input-card">
+          <h3 class="input-title">
+            <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-5.7-5.7L11.5 7" fill="none" stroke-width="2" stroke-linecap="round"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 5.7 5.7L12.5 17" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+            Clip link
+          </h3>
+          <label class="field-label" for="clip-url">Public clip URL</label>
+          <input type="url" id="clip-url" placeholder="https://example.com/clip.mp4" autocomplete="off" spellcheck="false">
+          <p class="input-note">Public URL only on this live connection. Do not paste a private patient clip link.</p>
+        </div>
+
+        <div class="input-card input-card-mock">
+          <h3 class="input-title">
+            <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="none" stroke-width="2" stroke-linejoin="round"/></svg>
+            Try the flow
+            <span class="mock-tag">Mock</span>
+          </h3>
+          <label class="field-label" for="scenario">Sample scenario (mock mode only)</label>
+          <select id="scenario">
+            <option value="chest-pain">Chest pain</option>
+            <option value="fever">Fever</option>
+            <option value="injury">Knee injury</option>
+          </select>
+          <p class="input-note">Mock results are samples for trying the flow. They are labeled and are not a live translation.</p>
+        </div>
+      </div>
+
+      <div class="preview-wrap" id="preview-wrap" hidden>
+        <video id="preview" playsinline muted hidden></video>
+        <p class="preview-hint"><span class="record-dot is-live" aria-hidden="true"></span> Recording — sign at normal speed, waist up in frame.</p>
+      </div>
+
+      <div class="privacy-shield">
+        <svg class="shield-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l7 2.5V11c0 4.6-3 7.9-7 9.5C8 18.9 5 15.6 5 11V5.5z" fill="none" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M9 11.8l2.2 2.2L15.4 9.6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <h3>Your privacy is the design</h3>
+          <ul class="shield-list">
+            <li>Your clip is sent only to translate it. This app stores no video, no transcript, and no summary.</li>
+            <li>Everything on this page disappears when you close it or press <strong>Clear everything</strong>.</li>
+            <li>Nothing reaches the doctor until you press confirm. You are the gate.</li>
+          </ul>
+        </div>
+      </div>
+
+      <button type="button" id="translate" class="btn btn-primary btn-hero">
+        Translate my signing
+        <svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m0 0-6-6m6 6-6 6" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <!-- Step 3: confirm gate -->
+      <div id="confirm-box" class="confirm-gate" hidden>
+        <div class="gate-head">
+          <span class="panel-number" aria-hidden="true">3</span>
+          <div>
+            <p class="panel-eyebrow">Step 3 &middot; Read every line</p>
+            <h3>Confirm before the doctor sees it</h3>
+            <p class="panel-lede">Read each line. This is the gate: nothing passes until you say yes.</p>
+          </div>
+          <span class="panel-badge badge-gate">You are the gate</span>
+        </div>
+        <ul id="segments" class="segments"></ul>
+        <p class="warn" id="low-conf-note" hidden>Some phrases were recognized with low confidence and are marked. Please check them carefully, or sign again.</p>
+        <div class="row">
+          <button type="button" id="confirm" class="btn btn-primary btn-hero-half">Yes, show this to the doctor</button>
+          <button type="button" id="retry" class="btn btn-outline btn-hero-half">Sign again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: doctor reply -->
+    <section class="panel reveal" id="doctor" aria-labelledby="doctor-heading">
+      <div class="panel-head">
+        <span class="panel-number" aria-hidden="true">4</span>
+        <div>
+          <p class="panel-eyebrow">Step 4 &middot; Plain, short sentences</p>
+          <h2 id="doctor-heading">Doctor reply</h2>
+          <p class="panel-lede">Doctor: type in plain, short sentences. It will be shown large for the patient.</p>
+        </div>
+      </div>
+      <label class="field-label" for="doctor-input">Doctor reply text</label>
+      <textarea id="doctor-input" rows="3" placeholder="Type in plain, short sentences."></textarea>
+      <div class="row">
+        <button type="button" id="doctor-show" class="btn btn-primary btn-hero-half">Show to patient</button>
+        <button type="button" id="doctor-speak" class="btn btn-outline btn-hero-half">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="none" stroke-width="2" stroke-linejoin="round"/><path d="M15 9.5a3.6 3.6 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+          Speak aloud
         </button>
       </div>
-
-      <div class="input-card">
-        <h3 class="input-title">
-          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-          Upload a clip
-        </h3>
-        <label class="field-label" for="clip">Signing clip file (under 20 MB)</label>
-        <input type="file" id="clip" accept="video/*">
+      <div id="doctor-display" class="big-display big-display-doctor" aria-live="polite" hidden>
+        <p class="big-kicker">For the patient</p>
+        <p id="doctor-text" class="big-text"></p>
       </div>
+    </section>
 
-      <div class="input-card">
-        <h3 class="input-title">
-          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-5.7-5.7L11.5 7" fill="none" stroke-width="2" stroke-linecap="round"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 5.7 5.7L12.5 17" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-          Clip link
-        </h3>
-        <label class="field-label" for="clip-url">Public clip URL</label>
-        <input type="url" id="clip-url" placeholder="https://example.com/clip.mp4" autocomplete="off" spellcheck="false">
-      </div>
-
-      <div class="input-card input-card-mock">
-        <h3 class="input-title">
-          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="none" stroke-width="2" stroke-linejoin="round"/></svg>
-          Try the flow
-          <span class="mock-tag">Mock</span>
-        </h3>
-        <label class="field-label" for="scenario">Sample scenario (mock mode only)</label>
-        <select id="scenario">
-          <option value="chest-pain">Chest pain</option>
-          <option value="fever">Fever</option>
-          <option value="injury">Knee injury</option>
-        </select>
-        <p class="input-note">Mock results are samples for trying the flow. They are labeled and are not a live translation.</p>
-      </div>
-    </div>
-
-    <div class="preview-wrap" id="preview-wrap" hidden>
-      <video id="preview" playsinline muted hidden></video>
-      <p class="preview-hint"><span class="record-dot is-live" aria-hidden="true"></span> Recording — sign at normal speed, waist up in frame.</p>
-    </div>
-
-    <div class="privacy-shield">
-      <svg class="shield-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3l7 2.5V11c0 4.6-3 7.9-7 9.5C8 18.9 5 15.6 5 11V5.5z" fill="none" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M9 11.8l2.2 2.2L15.4 9.6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <div>
-        <h3>Your privacy is the design</h3>
-        <ul class="shield-list">
-          <li>Your clip is sent only to translate it. This app stores no video, no transcript, and no summary.</li>
-          <li>Everything on this page disappears when you close it or press <strong>Clear everything</strong>.</li>
-          <li>Nothing reaches the doctor until you press confirm. You are the gate.</li>
-        </ul>
-      </div>
-    </div>
-
-    <button type="button" id="translate" class="btn btn-primary btn-hero">
-      Translate my signing
-      <svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m0 0-6-6m6 6-6 6" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
-
-    <!-- Step 3: confirm gate -->
-    <div id="confirm-box" class="confirm-gate" hidden>
-      <div class="gate-head">
-        <span class="panel-number" aria-hidden="true">3</span>
+    <!-- Step 5: summary -->
+    <section class="panel panel-summary reveal" id="summary-section" aria-labelledby="summary-heading">
+      <div class="panel-head">
+        <span class="panel-number" aria-hidden="true">5</span>
         <div>
-          <h3>Confirm before the doctor sees it</h3>
-          <p class="panel-lede">Read each line. This is the gate: nothing passes until you say yes.</p>
+          <p class="panel-eyebrow">Step 5 &middot; Confirmed text only</p>
+          <h2 id="summary-heading">Visit summary</h2>
+          <p class="panel-lede">Built only from translations you confirmed. Every item shows the signed sentence it came from. This is not a diagnosis.</p>
         </div>
-        <span class="panel-badge badge-gate">You are the gate</span>
       </div>
-      <ul id="segments" class="segments"></ul>
-      <p class="warn" id="low-conf-note" hidden>Some phrases were recognized with low confidence and are marked. Please check them carefully, or sign again.</p>
+      <div id="summary" class="summary"><p class="summary-empty">No confirmed translation yet.</p></div>
       <div class="row">
-        <button type="button" id="confirm" class="btn btn-primary btn-hero-half">Yes, show this to the doctor</button>
-        <button type="button" id="retry" class="btn btn-outline btn-hero-half">Sign again</button>
+        <button type="button" id="copy-summary" class="btn btn-outline">Copy summary</button>
+        <button type="button" id="print-summary" class="btn btn-outline">Print</button>
+        <button type="button" id="clear-all" class="btn btn-danger-outline">Clear everything</button>
       </div>
-    </div>
-  </section>
+      <p id="copy-status" class="status" role="status" aria-live="polite"></p>
+    </section>
 
-  <!-- Step 4: doctor reply -->
-  <section class="panel" aria-labelledby="doctor-heading">
-    <div class="panel-head">
-      <span class="panel-number" aria-hidden="true">4</span>
-      <div>
-        <h2 id="doctor-heading">Doctor reply</h2>
-        <p class="panel-lede">Doctor: type in plain, short sentences. It will be shown large for the patient.</p>
+    <section class="limits reveal" id="limits" aria-labelledby="limits-heading">
+      <p class="eyebrow">Honest limits</p>
+      <h2 id="limits-heading">What this cannot promise</h2>
+      <div class="limits-grid">
+        <article>
+          <h3>Recognition can be wrong</h3>
+          <p>Accuracy is not guaranteed. In three licensed test clips the core meaning survived, but part of every sentence was dropped or distorted. Read every line before you confirm it.</p>
+        </article>
+        <article>
+          <h3>Public clip URL only, here</h3>
+          <p>This live connection accepts a public clip link only, so camera recording and file upload are disabled here. A public URL is a poor fit for private patient video — do not paste a private clip link.</p>
+        </article>
+        <article>
+          <h3>ASL only</h3>
+          <p>The translation API recognizes American Sign Language. Pakistani Sign Language and other sign languages are not supported, and this app does not claim otherwise.</p>
+        </article>
+        <article>
+          <h3>Not a medical device</h3>
+          <p>MedSign Bridge is a communication aid. It makes no diagnosis and does not replace a qualified sign language interpreter.</p>
+        </article>
       </div>
-    </div>
-    <label class="field-label" for="doctor-input">Doctor reply text</label>
-    <textarea id="doctor-input" rows="3" placeholder="Type in plain, short sentences."></textarea>
-    <div class="row">
-      <button type="button" id="doctor-show" class="btn btn-primary btn-hero-half">Show to patient</button>
-      <button type="button" id="doctor-speak" class="btn btn-outline btn-hero-half">
-        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="none" stroke-width="2" stroke-linejoin="round"/><path d="M15 9.5a3.6 3.6 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-        Speak aloud
-      </button>
-    </div>
-    <div id="doctor-display" class="big-display big-display-doctor" aria-live="polite" hidden>
-      <p class="big-kicker">For the patient</p>
-      <p id="doctor-text" class="big-text"></p>
-    </div>
-  </section>
+    </section>
+  </main>
 
-  <!-- Step 5: summary -->
-  <section class="panel panel-summary" aria-labelledby="summary-heading">
-    <div class="panel-head">
-      <span class="panel-number" aria-hidden="true">5</span>
-      <div>
-        <h2 id="summary-heading">Visit summary</h2>
-        <p class="panel-lede">Built only from translations you confirmed. Every item shows the signed sentence it came from. This is not a diagnosis.</p>
-      </div>
-    </div>
-    <div id="summary" class="summary"><p class="summary-empty">No confirmed translation yet.</p></div>
-    <div class="row">
-      <button type="button" id="copy-summary" class="btn btn-outline">Copy summary</button>
-      <button type="button" id="print-summary" class="btn btn-outline">Print</button>
-      <button type="button" id="clear-all" class="btn btn-danger-outline">Clear everything</button>
-    </div>
-    <p id="copy-status" class="status" role="status" aria-live="polite"></p>
-  </section>
-</main>
-
-<footer>
-  <p>MedSign Bridge is a communication aid. It is not a medical device, makes no diagnosis, and does not replace a qualified sign language interpreter. Signed video is sent to the Sign-Speak API only to translate it; this app does not store your video.</p>
-</footer>
+  <footer>
+    <p>MedSign Bridge is a communication aid. It is not a medical device, makes no diagnosis, and does not replace a qualified sign language interpreter. Signed video is sent to the Sign-Speak API only to translate it; this app does not store your video.</p>
+  </footer>
+</div>
 
 <script src="app.js"></script>
-<script src="scene-fx.js" defer></script>
 </body>
 </html>

@@ -41,7 +41,7 @@ function setStep(step) {
       el.removeAttribute("aria-current");
     }
   });
-  $("rail-fill").style.width = (currentStep / 4) * 100 + "%";
+  $("rail-fill").style.transform = "scaleX(" + currentStep / 4 + ")";
 }
 
 function resetStep() {
@@ -101,6 +101,10 @@ async function loadHealth() {
         $("record").disabled = true;
         $("clip").disabled = true;
         $("scenario").disabled = true;
+        ["record", "clip", "scenario"].forEach((id) => {
+          const card = $(id).closest(".input-card");
+          if (card) card.classList.add("is-disabled");
+        });
       }
     } else {
       pill.classList.add("is-mock");
@@ -198,9 +202,11 @@ function renderSegments(segments) {
     li.appendChild(row);
     list.appendChild(li);
 
-    // Animate the bar from zero on the next frame so the width transition runs.
+    // Animate the bar from zero on the next frame so the transform runs.
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => { fill.style.width = (pct === null ? 0 : pct) + "%"; });
+      requestAnimationFrame(() => {
+        fill.style.transform = "scaleX(" + (pct === null ? 0 : pct / 100) + ")";
+      });
     });
   });
   $("low-conf-note").hidden = !anyLow;
@@ -363,3 +369,23 @@ document.addEventListener("DOMContentLoaded", () => {
     setStatus("Cleared. Nothing from this visit is kept.");
   });
 });
+
+/* Scroll reveal: transform/opacity only. The js class gates the hidden
+   state, so content stays visible if this file ever fails to load. */
+(function initReveal() {
+  document.documentElement.classList.add("js");
+  const items = document.querySelectorAll(".reveal");
+  if (prefersReducedMotion.matches || !("IntersectionObserver" in window)) {
+    items.forEach((el) => el.classList.add("is-in"));
+    return;
+  }
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-in");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  items.forEach((el) => observer.observe(el));
+})();
